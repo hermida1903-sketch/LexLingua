@@ -1,0 +1,25 @@
+name: Supabase database activity
+
+on:
+  schedule:
+    - cron: '17 0,12 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  database-activity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Query read-only database health function
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_KEEPALIVE_DB_URL }}
+        run: |
+          set -euo pipefail
+          test -n "$DATABASE_URL" || { echo "Configure SUPABASE_KEEPALIVE_DB_URL"; exit 1; }
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+          result=$(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atqc 'select public.keepalive();')
+          test "$result" = "1"
+          echo "Database query succeeded"
